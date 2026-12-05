@@ -103,8 +103,7 @@ local Config = {
 local KeyConfig = {
     Enabled = true,
     AuthorizedUserIds = {
-        -- Masukkan UserId Roblox lu sendiri dan ID pembeli di sini:
-         1168500742,
+        1168500742,
         -- 987654321,
     }
 }
