@@ -104,7 +104,7 @@ local KeyConfig = {
     Enabled = true,
     AuthorizedUserIds = {
         1168500742,
-        -- 987654321,
+        10001531799,
     }
 }
 
