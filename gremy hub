@@ -105,6 +105,7 @@ local KeyConfig = {
     AuthorizedUserIds = {
         1168500742,
         10001531799,
+        9309704561,
     }
 }
 
