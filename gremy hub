@@ -103,10 +103,8 @@ local Config = {
 local KeyConfig = {
     Enabled = true,
     AuthorizedUserIds = {
-        1168500742,
-        10001531799,
-        9309704561,
-        10953193672,
+        1168500, -- Ganti / tambah dengan UserId asli akun Roblox lu & pembeli
+        -- 987654321,
     }
 }
 
@@ -142,6 +140,11 @@ local ScriptList = {
         Name = "Mie Gadoan Tycoon",
         PlaceId = 137277501859604,
         Url = "https://raw.githubusercontent.com/gramyangr/voli-bomb/refs/heads/main/mie%20gadoan"
+    },
+    {
+        Name = "Rythem System 3",
+        PlaceId = 92723157678288,
+        Url = "https://raw.githubusercontent.com/gramyangr/voli-bomb/refs/heads/main/rythemsystem3"
     },
     {
         Name = "Universal Hitbox (GremyHB)",
@@ -2420,25 +2423,25 @@ do
     AuthUI.CopyDiscordButton = copyDiscordBtn
 end
 
---// Layar Sukses & Morph
+--// Layar Sukses & Morph (Tanpa Menampilkan Link HTTPS / Source)
 do
     local S
     if IsMobile then
         S = {
-            Center = UDim2.fromOffset(145, 68),
-            Title = {22, 110, 246},
-            Subtitle = {22, 134, 246},
-            Footer = {22, 196, 246},
-            Card = {304, 18, 162, 224},
+            Center = UDim2.fromOffset(145, 72),
+            Title = {22, 116, 246},
+            Subtitle = {22, 142, 246},
+            Footer = {22, 198, 246},
+            Card = {304, 24, 162, 212},
             Stacked = true
         }
     else
         S = {
-            Center = UDim2.new(0.5, 0, 0, 64),
-            Title = {18, 108, L.W - 36},
-            Subtitle = {18, 133, L.W - 36},
-            Footer = {20, 350, L.W - 40},
-            Card = {20, 162, L.W - 40, 174},
+            Center = UDim2.new(0.5, 0, 0, 68),
+            Title = {18, 114, L.W - 36},
+            Subtitle = {18, 140, L.W - 36},
+            Footer = {20, 348, L.W - 40},
+            Card = {20, 174, L.W - 40, 152},
             Stacked = false
         }
     end
@@ -2558,31 +2561,31 @@ do
         local value
         if S.Stacked then
             row = New("Frame", {
-                Size = UDim2.new(1, -24, 0, 50),
-                Position = UDim2.fromOffset(12, 10 + (index - 1) * 52),
+                Size = UDim2.new(1, -24, 0, 76),
+                Position = UDim2.fromOffset(12, 14 + (index - 1) * 86),
                 BackgroundTransparency = 1,
                 ZIndex = 53,
                 Parent = card
             })
             New("TextLabel", {
-                Size = UDim2.new(1, 0, 0, 12),
+                Size = UDim2.new(1, 0, 0, 14),
                 BackgroundTransparency = 1,
                 Text = string.upper(name),
                 TextColor3 = Colors.TextMuted,
                 Typeface = "Label",
-                TextSize = 9,
+                TextSize = 10,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 ZIndex = 53,
                 Parent = row
             })
             value = New("TextLabel", {
-                Size = UDim2.new(1, 0, 0, 26),
-                Position = UDim2.fromOffset(0, 14),
+                Size = UDim2.new(1, 0, 0, 36),
+                Position = UDim2.fromOffset(0, 18),
                 BackgroundTransparency = 1,
                 Text = "",
                 TextColor3 = valueColor or Colors.TextPrimary,
                 Typeface = "BodyBold",
-                TextSize = 11,
+                TextSize = 12,
                 TextWrapped = true,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 ZIndex = 53,
@@ -2590,32 +2593,32 @@ do
             })
         else
             row = New("Frame", {
-                Size = UDim2.new(1, -28, 0, 38),
-                Position = UDim2.fromOffset(14, 10 + (index - 1) * 40),
+                Size = UDim2.new(1, -28, 0, 56),
+                Position = UDim2.fromOffset(14, 12 + (index - 1) * 64),
                 BackgroundTransparency = 1,
                 ZIndex = 53,
                 Parent = card
             })
             New("TextLabel", {
-                Size = UDim2.new(0.32, 0, 1, 0),
+                Size = UDim2.new(0.35, 0, 1, 0),
                 BackgroundTransparency = 1,
                 Text = name,
                 TextColor3 = Colors.TextSecondary,
                 Typeface = "BodyMedium",
-                TextSize = 12,
+                TextSize = 13,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 ZIndex = 53,
                 Parent = row
             })
             value = New("TextLabel", {
-                Size = UDim2.new(0.68, 0, 1, 0),
+                Size = UDim2.new(0.65, 0, 1, 0),
                 Position = UDim2.fromScale(1, 0),
                 AnchorPoint = Vector2.new(1, 0),
                 BackgroundTransparency = 1,
                 Text = "",
                 TextColor3 = valueColor or Colors.TextPrimary,
                 Typeface = "BodyBold",
-                TextSize = 12,
+                TextSize = 13,
                 TextXAlignment = Enum.TextXAlignment.Right,
                 TextTruncate = Enum.TextTruncate.AtEnd,
                 ZIndex = 53,
@@ -2637,9 +2640,8 @@ do
         return value
     end
 
-    Success.GameName = CreateDetailRow("Game", 1, Colors.Gold)
-    Success.PlaceId = CreateDetailRow("PlaceId", 2, Colors.Silver)
-    Success.SourceUrl = CreateDetailRow("Source", 3, Colors.TextSecondary, true)
+    Success.GameName = CreateDetailRow("Game", 1, Colors.Gold, false)
+    Success.PlaceId = CreateDetailRow("PlaceId", 2, Colors.Silver, true)
 
     local footer = New("Frame", {
         Size = UDim2.fromOffset(S.Footer[3], 30),
@@ -2952,7 +2954,7 @@ local function RunRawUrl(url)
         if type(rawCode) ~= "string" or rawCode:gsub("%s", "") == "" then
             error("Empty script response", 0)
         end
-        local fn, compileErr = verifiedLoadstring(rawCode, "@" .. tostring(url))
+        local fn, compileErr = verifiedLoadstring(rawCode, "@GremyHubModule")
         if type(fn) ~= "function" then
             error(tostring(compileErr or "Failed to compile script"), 0)
         end
@@ -3077,7 +3079,7 @@ ExecuteScriptEntry = function(entry)
     end
     if type(entry.Url) ~= "string" or not entry.Url:match("^https?://") then
         SetStatus("warn", "Script URL for " .. tostring(entry.Name) .. " is not set.")
-        Notify("Not Ready", "No raw link is assigned for " .. tostring(entry.Name) .. " yet.", "Warn", 3.5)
+        Notify("Not Ready", "No script assigned for " .. tostring(entry.Name) .. " yet.", "Warn", 3.5)
         return
     end
 
@@ -3093,8 +3095,7 @@ ExecuteScriptEntry = function(entry)
 
     Success.GameName.Text = tostring(entry.Name)
     Success.PlaceId.Text = IsUniversalEntry(entry) and "Universal (All Games)" or tostring(entry.PlaceId)
-    Success.SourceUrl.Text = tostring(entry.Url)
-    Success.Subtitle.Text = "Loading script for " .. tostring(entry.Name) .. "."
+    Success.Subtitle.Text = "Loading module for " .. tostring(entry.Name) .. "."
 
     successActive = true
     Success.Pulse = false
