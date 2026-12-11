@@ -103,7 +103,8 @@ local Config = {
 local KeyConfig = {
     Enabled = true,
     AuthorizedUserIds = {
-        1168500, -- Ganti / tambah dengan UserId asli akun Roblox lu & pembeli
+        10953193672,
+        1168500742, - Ganti / tambah dengan UserId asli akun Roblox lu & pembeli
         -- 987654321,
     }
 }
