@@ -104,8 +104,7 @@ local KeyConfig = {
     Enabled = true,
     AuthorizedUserIds = {
         10953193672,
-        1168500742, - Ganti / tambah dengan UserId asli akun Roblox lu & pembeli
-        -- 987654321,
+        1168500742,
     }
 }
 
@@ -141,11 +140,6 @@ local ScriptList = {
         Name = "Mie Gadoan Tycoon",
         PlaceId = 137277501859604,
         Url = "https://raw.githubusercontent.com/gramyangr/voli-bomb/refs/heads/main/mie%20gadoan"
-    },
-    {
-        Name = "Rythem System 3",
-        PlaceId = 92723157678288,
-        Url = "https://raw.githubusercontent.com/gramyangr/voli-bomb/refs/heads/main/rythemsystem3"
     },
     {
         Name = "Universal Hitbox (GremyHB)",
@@ -2424,7 +2418,7 @@ do
     AuthUI.CopyDiscordButton = copyDiscordBtn
 end
 
---// Layar Sukses & Morph (Tanpa Menampilkan Link HTTPS / Source)
+--// Layar Sukses & Morph (Tanpa Link / Source)
 do
     local S
     if IsMobile then
@@ -3318,13 +3312,13 @@ local function ProcessUserIdAccess()
         task.wait(0.55)
         EnterHubMain()
     else
-        AuthUI.Title.Text = "Beli dong kontol 🖕"
+        AuthUI.Title.Text = "Access Denied"
         AuthUI.Title.TextColor3 = Colors.Error
         AuthUI.Desc.Text = "ID " .. tostring(LocalPlayer.UserId) .. " belum terdaftar. Join Discord buat beli akses: " .. Config.DiscordUrl
         AuthUI.CopyDiscordButton.Visible = true
         PlayTween(AuthUI.AccountStroke, 0.25, {Color = Colors.Error})
         PlayTween(AuthUI.StatusStroke, 0.25, {Color = Colors.Error})
-        Notify("Beli dong kontol 🖕", "Join Discord: " .. Config.DiscordUrl, "Error", 4)
+        Notify("Access Denied", "Join Discord: " .. Config.DiscordUrl, "Error", 4)
 
         task.delay(Config.DenyCloseDelay, function()
             if not closing and not contentRevealed then
