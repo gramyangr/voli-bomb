@@ -50,7 +50,7 @@ local S = {
 	-- player
 	SpeedOn = false, WalkSpeed = 40, JumpOn = false, JumpPower = 80, InfJump = false, Noclip = false, Panel = false,
 	-- extras
-	AntiAFK = true, Notify = true, ReloadTP = true, No3D = false,
+	AntiAFK = true, Notify = true, ReloadTP = true, No3D = false, LiteFX = false,
 }
 local CFG = "GremyHub_RhythmSystem.json"
 pcall(function() if isfile and readfile and isfile(CFG) then local t = Http:JSONDecode(readfile(CFG)) for k, v in pairs(t) do if S[k] ~= nil and type(v) == type(S[k]) then S[k] = v end end end end)
@@ -744,9 +744,12 @@ conn(RunS.Heartbeat, function()
 	end
 
 	local isPure = (S.PlayMode == "Only Perfect")
+	local earlyPad = isPure and 0.014 or 0.035
+	local lateWindow = isPure and 0.055 or 0.15
 
-	for _, n in ipairs(notes) do
-		if n.Time > now + 0.16 then break end
+	for i = 1, #notes do
+		local n = notes[i]
+		if n.Time > now + 0.18 then break end
 
 		if not (n._judged or n._holding or n._hidden) then
 			local off = isPure and 0 or getPlan(n)
@@ -755,10 +758,9 @@ conn(RunS.Heartbeat, function()
 				n._judged = true
 			else
 				local hitTime = n.Time + off
-				local earlyPad = isPure and 0.012 or 0.035
-				local lateWindow = isPure and 0.032 or math.max(0.14, math.abs(off) + 0.1)
+				local lw = isPure and lateWindow or math.max(lateWindow, math.abs(off) + 0.1)
 
-				if now >= hitTime - earlyPad and now <= hitTime + lateWindow then
+				if now >= hitTime - earlyPad and now <= hitTime + lw then
 					local isHold = (n.Duration or 0) > 0.05
 					hit(n.Lane, not isHold)
 
@@ -884,10 +886,12 @@ if not (getgc and islclosure) then
 		end
 
 		local isPure = (S.PlayMode == "Only Perfect")
+		local earlyPad = isPure and 0.014 or 0.035
+		local lateWindow = isPure and 0.055 or 0.15
 
 		for j = c.i, #c.notes do
 			local n = c.notes[j]
-			if n.Time > now + 0.16 then break end
+			if n.Time > now + 0.18 then break end
 
 			if not c.done[j] then
 				local off = isPure and 0 or getPlan(n)
@@ -896,10 +900,9 @@ if not (getgc and islclosure) then
 					c.done[j] = true
 				else
 					local hitTime = n.Time + off
-					local earlyPad = isPure and 0.012 or 0.035
-					local lateWindow = isPure and 0.032 or math.max(0.14, math.abs(off) + 0.1)
+					local lw = isPure and lateWindow or math.max(lateWindow, math.abs(off) + 0.1)
 
-					if now >= hitTime - earlyPad and now <= hitTime + lateWindow then
+					if now >= hitTime - earlyPad and now <= hitTime + lw then
 						c.done[j] = true
 						key(c, n.Lane, true)
 						played += 1
@@ -1024,7 +1027,24 @@ local ok, cfg = pcall(function() return game:GetService("HttpService"):JSONDecod
 if (not ok or cfg.ReloadTP ~= false) and isfile("GremyHub_RhythmSystem.lua") then local f, e = loadstring(readfile("GremyHub_RhythmSystem.lua")) if f then f() else warn(e) end end]])
 	end
 	local r3d
-	loop(1, function() if S.No3D ~= r3d then r3d = S.No3D pcall(RunS.Set3dRenderingEnabled, RunS, not r3d) end end)
+	local fxState
+	loop(1, function()
+		if S.No3D ~= r3d then r3d = S.No3D pcall(RunS.Set3dRenderingEnabled, RunS, not r3d) end
+		if S.LiteFX ~= fxState then
+			fxState = S.LiteFX
+			pcall(function()
+				Lighting.GlobalShadows = not fxState
+				for _, o in ipairs(Lighting:GetChildren()) do
+					if o:IsA("PostEffect") then o.Enabled = not fxState end
+				end
+				for _, p in ipairs(workspace:GetDescendants()) do
+					if p:IsA("ParticleEmitter") or p:IsA("Trail") or p:IsA("Beam") then
+						p.Enabled = not fxState
+					end
+				end
+			end)
+		end
+	end)
 end
 local function hop(mode)
 	local TP = game:GetService("TeleportService")
@@ -1121,6 +1141,7 @@ T:toggle("Anti-AFK​​", "AntiAFK", save, "Stops Roblox from kicking you for b
 T:toggle("Reload the hub after teleports​​", "ReloadTP", save, queue_on_teleport and nil or "Doesn't work on this executor: put the hub in your executor's autoexec folder.")
 T:toggle("Notifications​​", "Notify", save)
 T:section("Performance")
+T:toggle("Lite FX (less particles & shadows)​​", "LiteFX", save, "Turns off shadows, post-FX, particles, trails and beams to reduce sudden frame drops.")
 T:toggle("Turn off 3D rendering​​", "No3D", save, "Black screen and much less GPU, for AFK grinding.")
 T:section("Server")
 T:button("Rejoin", function() hop("rejoin") end)
