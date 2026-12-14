@@ -40,7 +40,7 @@ local function loop(dt, f) task.spawn(function() while H.alive do pcall(f) task.
 ----------------------------------------------------------------- settings (auto-saved)
 local S = {
 	-- play
-	Autoplay = false, Perfect = 100, MissChance = 0, Offset = 0,
+	Autoplay = false, PlayMode = "Mixed", GreatChance = 20, Perfect = 90, MissChance = 0, Offset = 0,
 	-- solo song loop
 	SongLoop = false, Instrument = "Bass", SongPick = "Unplayed first", Song = "",
 	-- band
@@ -689,12 +689,32 @@ local function planFor(n)
 		return false
 	end
 
-	if S.Perfect >= 97 then
+	-- Mode paksa semua Perfect (tanpa acak offset)
+	if S.PlayMode == "Only Perfect" then
 		return 0
 	end
 
-	local maxOffset = (100 - S.Perfect) * 0.00035
-	return (math.random() * 2 - 1) * maxOffset
+	-- Mode campur: selipkan Great berdasarkan persentase GreatChance
+	local greatPct = math.clamp(tonumber(S.GreatChance) or 0, 0, 100)
+	if greatPct > 0 and math.random() * 100 < greatPct then
+		local sign = (math.random() < 0.5) and -1 or 1
+		local mag = 0.045 + math.random() * 0.025
+		return sign * mag
+	end
+
+	-- Sisanya diarahkan ke Perfect dengan variasi kecil berdasarkan slider Perfect
+	local perfPct = math.clamp(tonumber(S.Perfect) or 90, 50, 100)
+	local maxPerfOffset = ((100 - perfPct) / 50) * 0.015
+	return (math.random() * 2 - 1) * maxPerfOffset
+end
+
+local function getPlan(n)
+	local v = plan[n]
+	if v == nil then
+		v = planFor(n)
+		plan[n] = v
+	end
+	return v
 end
 
 conn(RunS.Heartbeat, function()
@@ -715,16 +735,19 @@ conn(RunS.Heartbeat, function()
 		end
 	end
 
-	for i, n in ipairs(notes) do
-		if n.Time > now + 0.12 then break end
+	for _, n in ipairs(notes) do
+		if n.Time > now + 0.15 then break end
 
 		if not (n._judged or n._holding or n._hidden) and not holding[n.Lane] then
-			local off = planFor(n)
+			local off = getPlan(n)
 
-			if off ~= false then
+			if off == false then
+				n._judged = true
+			else
 				local hitTime = n.Time + off
+				local lateWindow = math.max(0.16, math.abs(off) + 0.14)
 
-				if now >= hitTime - 0.025 and now <= hitTime + 0.09 then
+				if now >= hitTime - 0.03 and now <= hitTime + lateWindow then
 					local isHold = (n.Duration or 0) > 0.05
 
 					hit(n.Lane, not isHold)
@@ -735,9 +758,9 @@ conn(RunS.Heartbeat, function()
 
 					played += 1
 					n._judged = true
+				elseif now > hitTime + lateWindow + 0.06 then
+					n._judged = true
 				end
-			else
-				n._judged = true
 			end
 		end
 	end
@@ -848,33 +871,40 @@ if not (getgc and islclosure) then
 			end
 		end
 
-		while c.i <= #c.notes and c.notes[c.i].Time < now - 0.18 do
+		while c.i <= #c.notes and c.notes[c.i].Time < now - 0.35 and c.done[c.i] do
 			c.i += 1
 		end
 
 		for j = c.i, #c.notes do
 			local n = c.notes[j]
-			if n.Time > now + 0.11 then break end
+			if n.Time > now + 0.14 then break end
 
 			if not c.done[j] then
-				local off = planFor(n)
+				local off = getPlan(n)
 
 				if off == false then
 					c.done[j] = true
-				elseif now >= n.Time + off - 0.02 then
-					c.done[j] = true
-					key(c, n.Lane, true)
-					played += 1
+				else
+					local hitTime = n.Time + off
+					local lateWindow = math.max(0.16, math.abs(off) + 0.14)
 
-					if (n.Duration or 0) > 0.05 then
-						holdTill[n.Lane] = n.Time + n.Duration
-					else
-						local t = tok[n.Lane]
-						task.delay(0.028, function()
-							if tok[n.Lane] == t and VS.cur == c then
-								key(c, n.Lane, false)
-							end
-						end)
+					if now >= hitTime - 0.025 and now <= hitTime + lateWindow then
+						c.done[j] = true
+						key(c, n.Lane, true)
+						played += 1
+
+						if (n.Duration or 0) > 0.05 then
+							holdTill[n.Lane] = n.Time + n.Duration
+						else
+							local t = tok[n.Lane]
+							task.delay(0.028, function()
+								if tok[n.Lane] == t and VS.cur == c then
+									key(c, n.Lane, false)
+								end
+							end)
+						end
+					elseif now > hitTime + lateWindow + 0.06 then
+						c.done[j] = true
 					end
 				end
 			end
@@ -1026,7 +1056,9 @@ T:button("Unload", function() H.Unload() end, "Stops everything and removes the 
 T = UI.tab("Play")
 T:section("Autoplay")
 T:toggle("Autoplay​​", "Autoplay", save, "Plays every note, chord and hold for you on any instrument, through the game's normal input (results aren't marked as auto played).")
-T:slider("Perfect hits (%)", "Perfect", 50, 100, 1, save, "The rest land as Great. 100 = every note perfect (looks less human).")
+T:choice("Hit mode", "PlayMode", {"Mixed", "Only Perfect"}, save, "Only Perfect = 0 offset for pure Perfects. Mixed = blends Perfects and Great hits.")
+T:slider("Great chance (%)", "GreatChance", 0, 100, 5, save, "Used in Mixed mode: % of notes offset slightly so they land as Great.")
+T:slider("Perfect precision (%)", "Perfect", 50, 100, 1, save, "Controls timing jitter on non-Great hits in Mixed mode.")
 T:slider("Miss chance (%)", "MissChance", 0, 10, 0.5, save, "Lets a few notes go, like a real player.")
 T:slider("Timing offset (ms)", "Offset", -60, 60, 2, save, "Only if hits land early (lower) or late (raise). Note fall speed doesn't matter.")
 local playInfo = T:label("…")
@@ -1096,7 +1128,7 @@ local pl = inst("TextLabel", {Size = UDim2.new(1, -24, 1, -16), Position = UDim2
 do
 	local drag, start, from
 	conn(panel.InputBegan, function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag, start, from = true, i.Position, panel.Position end end)
-	conn(UIS.InputChanged, function(i) if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then local d = i.Position - start panel.Position = UDim2.new(from.X.Scale, from.X.Offset + d.X, from.Y.Scale, from.Y.Offset + d.Y) end end)
+	conn(UIS.InputChanged, function(i) if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType.Touch) then local d = i.Position - start panel.Position = UDim2.new(from.X.Scale, from.X.Offset + d.X, from.Y.Scale, from.Y.Offset + d.Y) end end)
 	conn(UIS.InputEnded, function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end end)
 end
 conn(UIS.InputBegan, function(i, gp)
