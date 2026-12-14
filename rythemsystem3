@@ -746,7 +746,7 @@ conn(RunS.Heartbeat, function()
 	local isPure = (S.PlayMode == "Only Perfect")
 
 	for _, n in ipairs(notes) do
-		if n.Time > now + 0.18 then break end
+		if n.Time > now + 0.16 then break end
 
 		if not (n._judged or n._holding or n._hidden) then
 			local off = isPure and 0 or getPlan(n)
@@ -755,8 +755,8 @@ conn(RunS.Heartbeat, function()
 				n._judged = true
 			else
 				local hitTime = n.Time + off
-				local earlyPad = isPure and 0.035 or 0.04
-				local lateWindow = isPure and 0.11 or math.max(0.16, math.abs(off) + 0.12)
+				local earlyPad = isPure and 0.012 or 0.035
+				local lateWindow = isPure and 0.032 or math.max(0.14, math.abs(off) + 0.1)
 
 				if now >= hitTime - earlyPad and now <= hitTime + lateWindow then
 					local isHold = (n.Duration or 0) > 0.05
@@ -887,7 +887,7 @@ if not (getgc and islclosure) then
 
 		for j = c.i, #c.notes do
 			local n = c.notes[j]
-			if n.Time > now + 0.18 then break end
+			if n.Time > now + 0.16 then break end
 
 			if not c.done[j] then
 				local off = isPure and 0 or getPlan(n)
@@ -896,8 +896,8 @@ if not (getgc and islclosure) then
 					c.done[j] = true
 				else
 					local hitTime = n.Time + off
-					local earlyPad = isPure and 0.035 or 0.035
-					local lateWindow = isPure and 0.11 or math.max(0.16, math.abs(off) + 0.12)
+					local earlyPad = isPure and 0.012 or 0.035
+					local lateWindow = isPure and 0.032 or math.max(0.14, math.abs(off) + 0.1)
 
 					if now >= hitTime - earlyPad and now <= hitTime + lateWindow then
 						c.done[j] = true
