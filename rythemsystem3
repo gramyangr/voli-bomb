@@ -40,7 +40,7 @@ local function loop(dt, f) task.spawn(function() while H.alive do pcall(f) task.
 ----------------------------------------------------------------- settings (auto-saved)
 local S = {
 	-- play
-	Autoplay = false, PlayMode = "Mixed", GreatChance = 20, Perfect = 90, MissChance = 0, Offset = 0,
+	Autoplay = false, PlayMode = "Only Perfect", GreatChance = 0, Perfect = 100, MissChance = 0, Offset = 0,
 	-- solo song loop
 	SongLoop = false, Instrument = "Bass", SongPick = "Unplayed first", Song = "",
 	-- band
@@ -48,12 +48,13 @@ local S = {
 	-- free play
 	FreePlay = false, FPRate = 25,
 	-- player
-	SpeedOn = false, WalkSpeed = 40, JumpOn = false, JumpPower = 80, InfJump = false, Noclip = false, Panel = true,
+	SpeedOn = false, WalkSpeed = 40, JumpOn = false, JumpPower = 80, InfJump = false, Noclip = false, Panel = false,
 	-- extras
 	AntiAFK = true, Notify = true, ReloadTP = true, No3D = false,
 }
 local CFG = "GremyHub_RhythmSystem.json"
 pcall(function() if isfile and readfile and isfile(CFG) then local t = Http:JSONDecode(readfile(CFG)) for k, v in pairs(t) do if S[k] ~= nil and type(v) == type(S[k]) then S[k] = v end end end end)
+S.Panel = false
 H.S = S
 local function save() pcall(function() if writefile then writefile(CFG, Http:JSONEncode(S)) end end) end
 ----------------------------------------------------------------- UI library (glass) · themes are shared by GREMY HUB
@@ -145,13 +146,13 @@ local function dragify(handle, frame)
 end
 
 ----------------------------------------------------------------- window (dark glassmorphism)
-local Win = inst("Frame", {Size = UDim2.fromOffset(620, 430), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BorderSizePixel = 0, Active = true, BackgroundColor3 = WHITE}, Gui)
+local Win = inst("Frame", {Size = UDim2.fromOffset(620, 430), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BorderSizePixel = 0, Active = true, Visible = false, BackgroundColor3 = WHITE}, Gui)
 glassy(Win)
 corner(Win, 12) rim(Win, 0.72)
 local winGrad = inst("UIGradient", {Rotation = 90}, Win)
 painter(function() winGrad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, C.bg:Lerp(WHITE, 0.2)), ColorSequenceKeypoint.new(0.45, C.bg:Lerp(WHITE, 0.07)), ColorSequenceKeypoint.new(1, C.bg)}) end)
 local Shadow = inst("ImageLabel", {Image = "rbxassetid://6015897843", ImageColor3 = Color3.new(0, 0, 0), ImageTransparency = 0.78, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Slice,
-	SliceCenter = Rect.new(49, 49, 450, 450), ZIndex = 0}, Gui)
+	SliceCenter = Rect.new(49, 49, 450, 450), Visible = false, ZIndex = 0}, Gui)
 do
 local function syncShadow()
 	Shadow.Visible = Win.Visible
@@ -235,6 +236,7 @@ do
 end
 do
 local function openAnim()
+	if not Win.Visible then return end
 	local pos = Win.Position
 	WS.anim = true
 	fit.Scale = WS.fit * 0.92
@@ -258,7 +260,7 @@ conn(Win:GetPropertyChangedSignal("Visible"), function()
 		WS.anim = false
 	end)
 end)
-task.defer(openAnim)end
+end
 
 local Tog = th(inst("TextButton", {Text = "≡", FontFace = face(SEMI), TextSize = 28, AutoButtonColor = false,
 	Position = UDim2.new(0, 14, 0.5, -26), Size = UDim2.fromOffset(52, 52), Visible = UIS.TouchEnabled and not UIS.KeyboardEnabled}, Gui), "TextColor3", "text")
@@ -677,8 +679,17 @@ local function engine()
 	local notes, clock = debug.getupvalue(press, NOTES_UP), debug.getupvalue(press, CLOCK_UP)
 	if type(notes) == "table" and #notes > 0 and type(notes[1]) == "table" and notes[1].Time and type(clock) == "function" then return notes, clock end
 end
-local function hit(lane, tap) task.spawn(function() if setthreadidentity then pcall(setthreadidentity, 2) end pcall(press, lane) if tap then pcall(release, lane) end end) end
-local function letGo(lane) task.spawn(function() if setthreadidentity then pcall(setthreadidentity, 2) end pcall(release, lane) end) end
+local function hit(lane, tap)
+	if not press then return end
+	if setthreadidentity then pcall(setthreadidentity, 2) end
+	pcall(press, lane)
+	if tap and release then pcall(release, lane) end
+end
+local function letGo(lane)
+	if not release then return end
+	if setthreadidentity then pcall(setthreadidentity, 2) end
+	pcall(release, lane)
+end
 
 ----------------------------------------------------------------- autoplay
 local plan = setmetatable({}, {__mode = "k"})
@@ -689,22 +700,19 @@ local function planFor(n)
 		return false
 	end
 
-	-- Mode paksa semua Perfect (tanpa acak offset)
-	if S.PlayMode == "Only Perfect" then
+	local greatPct = math.clamp(tonumber(S.GreatChance) or 0, 0, 100)
+	if S.PlayMode == "Only Perfect" or greatPct <= 0 then
 		return 0
 	end
 
-	-- Mode campur: selipkan Great berdasarkan persentase GreatChance
-	local greatPct = math.clamp(tonumber(S.GreatChance) or 0, 0, 100)
-	if greatPct > 0 and math.random() * 100 < greatPct then
+	if math.random() * 100 < greatPct then
 		local sign = (math.random() < 0.5) and -1 or 1
 		local mag = 0.045 + math.random() * 0.025
 		return sign * mag
 	end
 
-	-- Sisanya diarahkan ke Perfect dengan variasi kecil berdasarkan slider Perfect
-	local perfPct = math.clamp(tonumber(S.Perfect) or 90, 50, 100)
-	local maxPerfOffset = ((100 - perfPct) / 50) * 0.015
+	local perfPct = math.clamp(tonumber(S.Perfect) or 95, 50, 100)
+	local maxPerfOffset = ((100 - perfPct) / 50) * 0.012
 	return (math.random() * 2 - 1) * maxPerfOffset
 end
 
@@ -736,20 +744,25 @@ conn(RunS.Heartbeat, function()
 	end
 
 	for _, n in ipairs(notes) do
-		if n.Time > now + 0.15 then break end
+		if n.Time > now + 0.16 then break end
 
-		if not (n._judged or n._holding or n._hidden) and not holding[n.Lane] then
+		if not (n._judged or n._holding or n._hidden) then
 			local off = getPlan(n)
 
 			if off == false then
 				n._judged = true
 			else
 				local hitTime = n.Time + off
-				local lateWindow = math.max(0.16, math.abs(off) + 0.14)
+				local lateWindow = math.max(0.22, math.abs(off) + 0.18)
 
-				if now >= hitTime - 0.03 and now <= hitTime + lateWindow then
+				if now >= hitTime - 0.04 and now <= hitTime + lateWindow then
+					local prev = holding[n.Lane]
+					if prev and prev ~= n then
+						letGo(n.Lane)
+						holding[n.Lane] = nil
+					end
+
 					local isHold = (n.Duration or 0) > 0.05
-
 					hit(n.Lane, not isHold)
 
 					if isHold then
@@ -758,7 +771,7 @@ conn(RunS.Heartbeat, function()
 
 					played += 1
 					n._judged = true
-				elseif now > hitTime + lateWindow + 0.06 then
+				elseif now > hitTime + lateWindow + 0.08 then
 					n._judged = true
 				end
 			end
@@ -871,13 +884,13 @@ if not (getgc and islclosure) then
 			end
 		end
 
-		while c.i <= #c.notes and c.notes[c.i].Time < now - 0.35 and c.done[c.i] do
+		while c.i <= #c.notes and c.notes[c.i].Time < now - 0.45 and c.done[c.i] do
 			c.i += 1
 		end
 
 		for j = c.i, #c.notes do
 			local n = c.notes[j]
-			if n.Time > now + 0.14 then break end
+			if n.Time > now + 0.16 then break end
 
 			if not c.done[j] then
 				local off = getPlan(n)
@@ -886,9 +899,9 @@ if not (getgc and islclosure) then
 					c.done[j] = true
 				else
 					local hitTime = n.Time + off
-					local lateWindow = math.max(0.16, math.abs(off) + 0.14)
+					local lateWindow = math.max(0.22, math.abs(off) + 0.18)
 
-					if now >= hitTime - 0.025 and now <= hitTime + lateWindow then
+					if now >= hitTime - 0.035 and now <= hitTime + lateWindow then
 						c.done[j] = true
 						key(c, n.Lane, true)
 						played += 1
@@ -897,13 +910,13 @@ if not (getgc and islclosure) then
 							holdTill[n.Lane] = n.Time + n.Duration
 						else
 							local t = tok[n.Lane]
-							task.delay(0.028, function()
+							task.delay(0.025, function()
 								if tok[n.Lane] == t and VS.cur == c then
 									key(c, n.Lane, false)
 								end
 							end)
 						end
-					elseif now > hitTime + lateWindow + 0.06 then
+					elseif now > hitTime + lateWindow + 0.08 then
 						c.done[j] = true
 					end
 				end
@@ -1056,7 +1069,7 @@ T:button("Unload", function() H.Unload() end, "Stops everything and removes the 
 T = UI.tab("Play")
 T:section("Autoplay")
 T:toggle("Autoplay​​", "Autoplay", save, "Plays every note, chord and hold for you on any instrument, through the game's normal input (results aren't marked as auto played).")
-T:choice("Hit mode", "PlayMode", {"Mixed", "Only Perfect"}, save, "Only Perfect = 0 offset for pure Perfects. Mixed = blends Perfects and Great hits.")
+T:choice("Hit mode", "PlayMode", {"Only Perfect", "Mixed"}, save, "Only Perfect = 0 offset for pure Perfects. Mixed = blends Perfects and Great hits.")
 T:slider("Great chance (%)", "GreatChance", 0, 100, 5, save, "Used in Mixed mode: % of notes offset slightly so they land as Great.")
 T:slider("Perfect precision (%)", "Perfect", 50, 100, 1, save, "Controls timing jitter on non-Great hits in Mixed mode.")
 T:slider("Miss chance (%)", "MissChance", 0, 10, 0.5, save, "Lets a few notes go, like a real player.")
@@ -1120,7 +1133,7 @@ T:button("Join a small server", function() hop("small") end)
 T:button("Join a full server", function() hop("full") end, "A server with very limited spots left")
 
 ----------------------------------------------------------------- stat tracker panel + status
-local panel = inst("Frame", {Size = UDim2.fromOffset(260, 96), Position = UDim2.new(0, 16, 0.5, -48), BackgroundColor3 = C.bg, BackgroundTransparency = 0.15, BorderSizePixel = 0, Active = true}, Gui)
+local panel = inst("Frame", {Size = UDim2.fromOffset(260, 96), Position = UDim2.new(0, 16, 0.5, -48), BackgroundColor3 = C.bg, BackgroundTransparency = 0.15, BorderSizePixel = 0, Active = true, Visible = false}, Gui)
 inst("UICorner", {CornerRadius = UDim.new(0, 12)}, panel)
 inst("UIStroke", {Color = C.stroke, Transparency = 0.3}, panel)
 local pl = inst("TextLabel", {Size = UDim2.new(1, -24, 1, -16), Position = UDim2.fromOffset(12, 8), BackgroundTransparency = 1, TextColor3 = C.text, RichText = true,
@@ -1128,7 +1141,7 @@ local pl = inst("TextLabel", {Size = UDim2.new(1, -24, 1, -16), Position = UDim2
 do
 	local drag, start, from
 	conn(panel.InputBegan, function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag, start, from = true, i.Position, panel.Position end end)
-	conn(UIS.InputChanged, function(i) if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType.Touch) then local d = i.Position - start panel.Position = UDim2.new(from.X.Scale, from.X.Offset + d.X, from.Y.Scale, from.Y.Offset + d.Y) end end)
+	conn(UIS.InputChanged, function(i) if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then local d = i.Position - start panel.Position = UDim2.new(from.X.Scale, from.X.Offset + d.X, from.Y.Scale, from.Y.Offset + d.Y) end end)
 	conn(UIS.InputEnded, function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end end)
 end
 conn(UIS.InputBegan, function(i, gp)
@@ -1149,7 +1162,7 @@ loop(1, function()
 	local gigs = ls and ls:FindFirstChild("Gigs Played") and ls["Gigs Played"].Value or 0
 	local nxt = TITLES.GetNext(gigs)
 	local hex = "#" .. C.clay:ToHex()
-	panel.Visible = S.Panel
+	panel.Visible = false
 	panel.BackgroundColor3, pl.TextColor3 = C.bg, C.text
 	pl.Text = string.format("<b><font color=\"%s\">GREMY HUB</font></b>\nScore %s/h · Hits %s/h\nGigs %d%s\n%d FPS · %d ms", hex, short(s * k), short(h * k), gigs,
 		nxt and (" · " .. nxt.Title .. " at " .. nxt.MinGigs) or "", fps, math.floor(LP:GetNetworkPing() * 1000))
