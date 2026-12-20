@@ -9,7 +9,7 @@
      auto accept band invites (gigs), free play hits farm, stage + instrument teleports, walk speed,
      jump, noclip, stat tracker, anti-AFK, 3D off, server tools. ]]
 
-local TARGET_GAME_ID = 92723157678288
+local TARGET_GAME_ID = 74672243977056
 if game.GameId ~= TARGET_GAME_ID and game.PlaceId ~= TARGET_GAME_ID then return end
 if not game:IsLoaded() then game.Loaded:Wait() end
 local G = getgenv()
